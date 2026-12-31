@@ -1,0 +1,13 @@
+{
+  "name": "Example Sudoku Repository",
+  "packages": [
+    {
+      "id": "example.website",
+      "name": "Example Website",
+      "description": "An example external web package. Replace this with your own link.",
+      "version": "1.0.0",
+      "type": "web",
+      "url": "https://example.com/"
+    }
+  ]
+}

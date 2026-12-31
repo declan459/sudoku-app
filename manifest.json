@@ -1,0 +1,12 @@
+{
+  "id":"./",
+  "name":"Sudoku",
+  "short_name":"Sudoku",
+  "description":"An iOS-friendly package library",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f6f7f6",
+  "theme_color":"#f3f5f4",
+  "icons":[{"src":"./icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]
+}
