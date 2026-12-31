@@ -1,22 +1,105 @@
-'use strict';
-const PREFIX='sudoku-shell-';
-const CACHE=PREFIX+'v0.2.0';
-const FILES=['./','./index.html','./style.css','./app.js','./manifest.json','./icon.png','./repo.json'];
-self.addEventListener('install',event=>{
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
+
+const PREFIX = "sudoku-shell-";
+const CACHE = PREFIX + "v0.3.0";
+
+const FILES = [
+    "./",
+    "./index.html",
+    "./manifest.json"
+];
+
+self.addEventListener("install", event => {
+    event.waitUntil(
+        caches.open(CACHE).then(async cache => {
+            await cache.addAll(FILES);
+
+            try {
+                await cache.add("./icon.png");
+            } catch {
+                // The icon is optional.
+            }
+
+            await self.skipWaiting();
+        })
+    );
 });
-self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+
+self.addEventListener("activate", event => {
+    event.waitUntil(
+        caches.keys().then(keys => {
+            return Promise.all(
+                keys.filter(key =>
+                    key.startsWith(PREFIX) &&
+                    key !== CACHE
+                ).map(key =>
+                    caches.delete(key)
+                )
+            );
+        }).then(() => self.clients.claim())
+    );
 });
-self.addEventListener('fetch',event=>{
- const req=event.request;
- if(req.method!=='GET')return;
- const url=new URL(req.url),scope=new URL(self.registration.scope);
- if(url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
- const shell=FILES.map(f=>new URL(f,scope).href);
- if(req.mode==='navigate'&&(url.pathname===scope.pathname||url.pathname===new URL('index.html',scope).pathname)){
-  event.respondWith(fetch(req).then(r=>{if(!r.ok)throw Error('Unavailable');return r}).catch(()=>caches.match(new URL('index.html',scope).href)));return;
- }
- if(url.pathname===new URL('repo.json',scope).pathname&&req.cache==='no-store')return;
- if(shell.includes(url.href))event.respondWith(caches.open(CACHE).then(cache=>cache.match(req)).then(r=>r||fetch(req)));
+
+self.addEventListener("fetch", event => {
+    const request = event.request;
+
+    if (request.method !== "GET") return;
+
+    const url = new URL(request.url);
+
+    const scope = new URL(
+        self.registration.scope
+    );
+
+    if (url.origin !== scope.origin ||
+        !url.pathname.startsWith(scope.pathname)) {
+        return;
+    }
+
+    const indexURL = new URL(
+        "index.html",
+        scope
+    ).href;
+
+    if (
+        request.mode === "navigate" &&
+        (
+            url.pathname === scope.pathname ||
+            url.pathname === new URL(indexURL).pathname
+        )
+    ) {
+
+        event.respondWith(
+            fetch(request)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Offline");
+                    }
+
+                    return response;
+                })
+                .catch(() =>
+                    caches.open(CACHE).then(
+                        cache => cache.match(indexURL)
+                    )
+                )
+        );
+
+        return;
+    }
+
+    const shellFiles = [
+        ...FILES,
+        "./icon.png"
+    ].map(file => new URL(file, scope).href);
+
+    if (shellFiles.includes(url.href)) {
+        event.respondWith(
+            caches.open(CACHE).then(cache =>
+                cache.match(request)
+                    .then(response =>
+                        response || fetch(request)
+                    )
+            )
+        );
+    }
 });
