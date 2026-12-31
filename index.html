@@ -1,27 +1,2091 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sudoku">
 <meta name="theme-color" content="#f3f5f4">
+
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon.png">
-<link rel="stylesheet" href="./style.css">
+
 <title>Sudoku</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --accent: #176d78;
+    --background: #f6f7f6;
+    --bar: #f3f5f4;
+    --border: #d2d8d7;
+    --text: #252d2d;
+}
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--text);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+button, input, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 49px;
+    height: calc(49px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 1.7fr) 1fr;
+    align-items: center;
+    background: var(--bar);
+    border-bottom: 1px solid #aeb6b5;
+    z-index: 10;
+}
+
+header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+header button {
+    font-size: 15px;
+    padding: 12px 8px;
+    white-space: nowrap;
+}
+
+#leftButton {
+    text-align: left;
+}
+
+#rightButton {
+    text-align: right;
+}
+
+main {
+    max-width: 720px;
+    margin: auto;
+    min-height: 100vh;
+    padding-top: 49px;
+    padding-top: calc(49px + env(safe-area-inset-top));
+    padding-bottom: 65px;
+    padding-bottom: calc(65px + env(safe-area-inset-bottom));
+}
+
+nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    background: var(--bar);
+    border-top: 1px solid #aeb6b5;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 10;
+}
+
+.tab {
+    flex: 1;
+    max-width: 144px;
+    height: 55px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    color: #777f7e;
+    font-size: 10px;
+}
+
+.tab.active {
+    color: var(--accent);
+    background: #e6eeee;
+    font-weight: 600;
+}
+
+.tab svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hero {
+    text-align: center;
+    padding: 27px 15px;
+    background: #e5ecea;
+    border-bottom: 1px solid var(--border);
+}
+
+.hero img {
+    width: 76px;
+    height: 76px;
+    border-radius: 16px;
+}
+
+.hero h2 {
+    font-weight: 400;
+    font-size: 24px;
+    margin: 10px 0 5px;
+}
+
+.hero p {
+    font-size: 13px;
+    color: #657270;
+    margin: 0;
+}
+
+.section {
+    padding: 7px 14px;
+    margin-top: 17px;
+    color: #657270;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 11px;
+    min-height: 61px;
+    padding: 10px 14px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    color: var(--text);
+}
+
+button.row:active {
+    background: #e1e7e5;
+}
+
+.icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    background: #e4efed;
+    color: var(--accent);
+    border: 1px solid #c7d9d6;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.rowtext {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.name {
+    display: block;
+    font-size: 16px;
+}
+
+.sub {
+    display: block;
+    margin-top: 3px;
+    color: #737b7b;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.chevron {
+    color: #aab5b3;
+    font-size: 25px;
+}
+
+.detail {
+    background: white;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 1.5;
+    border-bottom: 1px solid var(--border);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    padding: 25px;
+    color: #777;
+    text-align: center;
+    font-size: 14px;
+}
+
+.action {
+    width: 100%;
+    padding: 14px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+}
+
+.action:active {
+    background: #e1e7e5;
+}
+
+.danger {
+    color: #cc3333;
+}
+
+.search {
+    padding: 9px 12px;
+    background: #e8edeb;
+    border-bottom: 1px solid var(--border);
+}
+
+.search input {
+    width: 100%;
+    font-size: 16px;
+    padding: 8px 12px;
+    border: 1px solid #cbd4d1;
+    border-radius: 6px;
+    background: white;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+}
+
+.alert {
+    width: 285px;
+    max-width: 100%;
+    background: #fafbfa;
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.alert-body {
+    padding: 21px 16px;
+}
+
+.alert h2 {
+    font-size: 17px;
+    margin: 0 0 7px;
+}
+
+.alert p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.alert input {
+    width: 100%;
+    margin-top: 12px;
+    padding: 8px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+.alert button {
+    width: 100%;
+    display: block;
+    height: 45px;
+    border-top: 1px solid #d1d9d7;
+    font-size: 16px;
+}
+
+.console {
+    margin: 0;
+    padding: 15px;
+    background: #151b19;
+    color: #e0f5e7;
+    font: 12px/1.8 monospace;
+    min-height: 220px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.utility {
+    padding: 16px;
+}
+
+.utility textarea {
+    width: 100%;
+    min-height: 240px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    font-size: 16px;
+    resize: vertical;
+}
+
+.count {
+    font-size: 64px;
+    text-align: center;
+    font-weight: 300;
+}
+
+.status {
+    padding: 12px;
+    font-size: 12px;
+    color: #657270;
+    text-align: center;
+}
+
+.package-frame {
+    display: block;
+    border: none;
+    width: 100%;
+    height: calc(100vh - 120px);
+    height: calc(100dvh - 120px);
+    background: white;
+}
+</style>
 </head>
+
 <body>
-<header><button id="left"></button><h1 id="title">Sudoku</h1><button id="right"></button></header>
-<main id="content" tabindex="-1"></main>
-<nav id="tabs" aria-label="Navigation"></nav>
-<div id="modal" class="overlay" hidden>
- <div class="alert" role="dialog" aria-modal="true" aria-labelledby="alert-title">
-  <div class="alert-body"><h2 id="alert-title"></h2><p id="alert-message"></p><input id="alert-input" type="url" hidden aria-label="Repository URL" autocomplete="off" autocapitalize="off"></div>
-  <div id="alert-buttons"></div>
- </div>
+
+<header>
+    <button id="leftButton"></button>
+    <h1 id="pageTitle">Sudoku</h1>
+    <button id="rightButton"></button>
+</header>
+
+<main id="content"></main>
+
+<nav id="tabbar"></nav>
+
+<div class="overlay" id="modal" hidden>
+    <div class="alert" role="dialog" aria-modal="true">
+        <div class="alert-body">
+            <h2 id="alertTitle"></h2>
+            <p id="alertMessage"></p>
+            <input id="alertInput" type="url"
+                   autocomplete="off"
+                   autocapitalize="off"
+                   hidden>
+        </div>
+        <div id="alertButtons"></div>
+    </div>
 </div>
-<script src="./app.js" defer></script>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const content = $("content");
+const official = "Sudoku Repository";
+
+let currentTab = "Sudoku";
+let offlineSeen = false;
+let lastOnline = navigator.onLine;
+let dialogKind = "";
+let busy = false;
+
+/* STORAGE */
+
+function load(key, fallback) {
+    try {
+        const value = JSON.parse(
+            localStorage.getItem("sudoku." + key)
+        );
+
+        return value === null ? fallback : value;
+    } catch {
+        return fallback;
+    }
+}
+
+function store(key, value) {
+    try {
+        localStorage.setItem(
+            "sudoku." + key,
+            JSON.stringify(value)
+        );
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+let sources = load("sources", []);
+let remotePackages = load("packages", []);
+let installed = load("installed", []);
+
+if (!Array.isArray(sources)) sources = [];
+if (!Array.isArray(remotePackages)) remotePackages = [];
+if (!Array.isArray(installed)) installed = [];
+
+function save() {
+    const results = [
+        store("sources", sources),
+        store("packages", remotePackages),
+        store("installed", installed)
+    ];
+
+    return results.every(Boolean);
+}
+
+/* BUILT-IN PACKAGES */
+
+const builtIn = [
+    {
+        id: "sudoku.notes",
+        name: "Sudoku Notes",
+        description: "An offline notepad.",
+        version: "1.0.0",
+        icon: "✎",
+        type: "utility",
+        utility: "notes",
+        source: official
+    },
+    {
+        id: "sudoku.counter",
+        name: "Counter",
+        description: "An offline tally counter.",
+        version: "1.0.0",
+        icon: "#",
+        type: "utility",
+        utility: "counter",
+        source: official
+    },
+    {
+        id: "sudoku.device",
+        name: "Device Information",
+        description: "View available device information.",
+        version: "1.0.0",
+        icon: "ⓘ",
+        type: "utility",
+        utility: "device",
+        source: official
+    }
+];
+
+function allPackages() {
+    return [...builtIn, ...remotePackages];
+}
+
+/* UI HELPERS */
+
+function el(tag, className, text) {
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+
+    if (text !== undefined) {
+        element.textContent = text;
+    }
+
+    return element;
+}
+
+function page(title, left = "", back = null,
+              right = "", next = null) {
+
+    content.replaceChildren();
+    window.scrollTo(0, 0);
+
+    $("pageTitle").textContent = title;
+
+    $("leftButton").textContent = left;
+    $("leftButton").onclick = back;
+    $("leftButton").disabled = !back;
+
+    $("rightButton").textContent = right;
+    $("rightButton").onclick = next;
+    $("rightButton").disabled = !next;
+}
+
+function section(text) {
+    content.appendChild(el("div", "section", text));
+}
+
+function empty(text) {
+    content.appendChild(el("div", "empty", text));
+}
+
+function detail(text) {
+    content.appendChild(el("div", "detail", text));
+}
+
+function action(text, callback, danger = false) {
+    const button = el(
+        "button",
+        "action" + (danger ? " danger" : ""),
+        text
+    );
+
+    button.onclick = callback;
+
+    content.appendChild(button);
+}
+
+function row(name, description, icon, callback) {
+    const item = el(callback ? "button" : "div", "row");
+
+    if (callback) item.onclick = callback;
+
+    if (icon) {
+        const iconBox = el("span", "icon");
+
+        if (typeof icon === "string" &&
+            icon.startsWith("https://")) {
+
+            const image = document.createElement("img");
+
+            image.src = icon;
+            image.alt = "";
+            image.referrerPolicy = "no-referrer";
+
+            image.onerror = () => {
+                iconBox.replaceChildren();
+                iconBox.textContent = "□";
+            };
+
+            iconBox.appendChild(image);
+
+        } else {
+            iconBox.textContent = icon;
+        }
+
+        item.appendChild(iconBox);
+    }
+
+    const info = el("span", "rowtext");
+
+    info.appendChild(el("span", "name", name));
+
+    if (description) {
+        info.appendChild(
+            el("span", "sub", description)
+        );
+    }
+
+    item.appendChild(info);
+
+    if (callback) {
+        item.appendChild(
+            el("span", "chevron", "›")
+        );
+    }
+
+    content.appendChild(item);
+}
+
+/* NAVIGATION */
+
+const tabIcons = {
+    Sudoku:
+        '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/>',
+
+    Sources:
+        '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+
+    Changes:
+        '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+
+    Installed:
+        '<path d="M3 9l9-5 9 5v11H3zM3 9l9 5 9-5M12 14v6"/>',
+
+    Search:
+        '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>'
+};
+
+function drawTabs() {
+    $("tabbar").replaceChildren();
+
+    Object.keys(tabIcons).forEach(name => {
+        const button = el(
+            "button",
+            "tab" + (name === currentTab ? " active" : "")
+        );
+
+        button.innerHTML =
+            '<svg viewBox="0 0 24 24">' +
+            tabIcons[name] +
+            "</svg>";
+
+        button.appendChild(el("span", "", name));
+
+        button.onclick = () => showTab(name);
+
+        $("tabbar").appendChild(button);
+    });
+}
+
+function showTab(tab) {
+    currentTab = tab;
+
+    drawTabs();
+
+    if (tab === "Sudoku") homePage();
+    if (tab === "Sources") sourcesPage();
+    if (tab === "Changes") changesPage();
+    if (tab === "Installed") installedPage();
+    if (tab === "Search") searchPage();
+}
+
+/* HOME */
+
+function homePage() {
+    page("Sudoku", "", null, "About", () => {
+        dialog(
+            "Sudoku v0.3",
+            "Package manager for non-jailbroken iOS devices."
+        );
+    });
+
+    const hero = el("div", "hero");
+
+    const image = document.createElement("img");
+    image.src = "./icon.png";
+    image.alt = "Sudoku";
+    image.onerror = () => image.remove();
+
+    hero.appendChild(image);
+    hero.appendChild(el("h2", "", "Sudoku"));
+
+    hero.appendChild(
+        el("p", "", "Package Manager for iOS")
+    );
+
+    content.appendChild(hero);
+
+    section("Sudoku");
+
+    row(
+        "Featured Packages",
+        "Browse official Sudoku packages",
+        "★",
+        () => repoPage(official, homePage)
+    );
+
+    row(
+        "Manage Sources",
+        "Add custom repositories",
+        "▤",
+        () => showTab("Sources")
+    );
+
+    row(
+        "Installed Packages",
+        installed.length + " installed package(s)",
+        "✓",
+        () => showTab("Installed")
+    );
+
+    section("Information");
+
+    row(
+        "Connection Status",
+        navigator.onLine ? "Online" : "Offline",
+        "↔",
+        () => dialog(
+            "Connection",
+            navigator.onLine
+                ? "You are online."
+                : "Sudoku Has No Wifi!\nGo on Soldier"
+        )
+    );
+
+    row(
+        "Add to Home Screen",
+        "Install Sudoku using Safari",
+        "+",
+        () => dialog(
+            "Install Sudoku",
+            "Open Safari's Share menu and select Add to Home Screen."
+        )
+    );
+
+    content.appendChild(
+        el("div", "status", "Sudoku 0.3.0")
+    );
+}
+
+/* REPOSITORIES */
+
+function sourcesPage() {
+    page(
+        "Sources",
+        "Refresh",
+        refreshSources,
+        "Add",
+        addSource
+    );
+
+    row(
+        "All Sources",
+        "Combined list of all available packages",
+        "▤",
+        () => repoPage(null, sourcesPage)
+    );
+
+    section("Individual Sources");
+
+    row(
+        official,
+        "Official Sudoku packages",
+        "S",
+        () => repoPage(official, sourcesPage)
+    );
+
+    sources.forEach(source => {
+        row(
+            source.name,
+            source.description || source.url,
+            source.logo || "▤",
+            () => repoPage(source.url, sourcesPage)
+        );
+    });
+
+    action("Add Repository", addSource);
+
+    if (sources.length) {
+        action("Manage Sources", manageSources);
+    }
+}
+
+function repoPage(source, back) {
+    const repository = sources.find(
+        s => s.url === source
+    );
+
+    page(
+        repository?.name || source || "All Sources",
+        "Back",
+        back
+    );
+
+    if (repository) {
+        row(
+            repository.name,
+            repository.description || repository.url,
+            repository.logo || "▤"
+        );
+    }
+
+    section("Packages");
+
+    const packages = allPackages().filter(
+        p => !source || p.source === source
+    );
+
+    if (!packages.length) {
+        empty("No packages available.");
+    }
+
+    packages.forEach(pkg => {
+        packageRow(
+            pkg,
+            () => repoPage(source, back)
+        );
+    });
+}
+
+function manageSources() {
+    page(
+        "Manage Sources",
+        "Back",
+        sourcesPage,
+        "Add",
+        addSource
+    );
+
+    sources.forEach(source => {
+        row(
+            source.name,
+            source.description || source.url,
+            source.logo || "−",
+            () => dialog(
+                "Remove Source",
+                source.name,
+                [
+                    ["Cancel", closeDialog],
+                    ["Remove", () => {
+                        closeDialog();
+
+                        sources = sources.filter(
+                            s => s.url !== source.url
+                        );
+
+                        remotePackages =
+                            remotePackages.filter(
+                                p => p.source !== source.url
+                            );
+
+                        if (!save()) storageError();
+
+                        manageSources();
+                    }]
+                ]
+            )
+        );
+    });
+
+    if (!sources.length) {
+        empty("No custom repositories.");
+    }
+}
+
+/* URL HANDLING */
+
+function secureURL(value, base) {
+    const url = new URL(value, base);
+
+    if (url.protocol !== "https:" ||
+        url.username ||
+        url.password) {
+
+        throw new Error("HTTPS URLs are required.");
+    }
+
+    return url.href;
+}
+
+function normalizeSource(value) {
+    let input = value.trim();
+
+    if (/^(github\.com|gitlab\.com)\//i.test(input)) {
+        input = "https://" + input;
+    }
+
+    const url = new URL(secureURL(input));
+
+    url.hash = "";
+
+    const parts = url.pathname
+        .split("/")
+        .filter(Boolean);
+
+    if (url.hostname === "github.com") {
+
+        if (parts.length === 2) {
+            parts[1] = parts[1].replace(/\.git$/i, "");
+
+            url.pathname = "/" + parts.join("/");
+            url.search = "";
+
+        } else if (
+            parts.length >= 5 &&
+            ["blob", "raw"].includes(parts[2])
+        ) {
+
+            return "https://raw.githubusercontent.com/" +
+                [...parts.slice(0, 2),
+                 ...parts.slice(3)].join("/");
+
+        } else {
+            throw new Error("Invalid GitHub repository URL.");
+        }
+
+    } else if (
+        url.hostname === "gitlab.com" &&
+        !url.pathname.startsWith("/api/")
+    ) {
+        const marker = parts.indexOf("-");
+
+        if (marker === -1 && parts.length >= 2) {
+            parts[parts.length - 1] =
+                parts[parts.length - 1].replace(/\.git$/i, "");
+
+            url.pathname = "/" + parts.join("/");
+            url.search = "";
+
+        } else if (
+            marker >= 2 &&
+            ["blob", "raw"].includes(parts[marker + 1]) &&
+            parts.length > marker + 3
+        ) {
+            parts[marker + 1] = "raw";
+
+            url.pathname = "/" + parts.join("/");
+            url.search = "";
+
+        } else {
+            throw new Error("Invalid GitLab repository URL.");
+        }
+    }
+
+    return url.href;
+}
+
+async function request(url, format = "json") {
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        15000
+    );
+
+    try {
+        const response = await fetch(url, {
+            cache: "no-store",
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+            const error = new Error(
+                "HTTP error " + response.status
+            );
+
+            error.status = response.status;
+
+            throw error;
+        }
+
+        const data = format === "text"
+            ? await response.text()
+            : await response.json();
+
+        return {
+            data,
+            url: response.url || url
+        };
+
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+/* GITHUB AND GITLAB */
+
+async function resolveManifest(source) {
+    const url = new URL(source);
+
+    const parts = url.pathname
+        .split("/")
+        .filter(Boolean);
+
+    if (
+        url.hostname === "github.com" &&
+        parts.length === 2
+    ) {
+
+        const api =
+            "https://api.github.com/repos/" +
+            parts.join("/") +
+            "/contents/repo.json";
+
+        const result = await request(api);
+
+        const download = result.data.download_url;
+
+        if (!download || result.data.type !== "file") {
+            throw new Error("repo.json was not found.");
+        }
+
+        const raw = new URL(secureURL(download));
+
+        if (raw.hostname !== "raw.githubusercontent.com") {
+            throw new Error("Unexpected GitHub file URL.");
+        }
+
+        const manifest = await request(raw.href);
+
+        return {
+            data: manifest.data,
+            base: manifest.url
+        };
+    }
+
+    if (
+        url.hostname === "gitlab.com" &&
+        !url.pathname.startsWith("/api/")
+    ) {
+
+        const marker = parts.indexOf("-");
+
+        const projectParts = marker === -1
+            ? parts
+            : parts.slice(0, marker);
+
+        const project = projectParts
+            .map(decodeURIComponent)
+            .join("/");
+
+        const api =
+            "https://gitlab.com/api/v4/projects/" +
+            encodeURIComponent(project);
+
+        const rawBase =
+            "https://gitlab.com/" +
+            projectParts.join("/") +
+            "/-/raw/";
+
+        async function getFile(ref, fileParts) {
+            const file = fileParts
+                .map(decodeURIComponent)
+                .join("/");
+
+            const fileURL =
+                api +
+                "/repository/files/" +
+                encodeURIComponent(file) +
+                "/raw?ref=" +
+                encodeURIComponent(ref);
+
+            const result = await request(fileURL);
+
+            return {
+                data: result.data,
+                base: rawBase +
+                    encodeURIComponent(ref) +
+                    "/" + fileParts.join("/")
+            };
+        }
+
+        if (marker === -1) {
+            const result = await request(api);
+
+            const branch = result.data.default_branch;
+
+            if (!branch) {
+                throw new Error("No default branch found.");
+            }
+
+            return getFile(branch, ["repo.json"]);
+        }
+
+        const tail = parts.slice(marker + 2);
+
+        for (let i = 1; i < tail.length; i++) {
+            try {
+                return await getFile(
+                    tail.slice(0, i)
+                        .map(decodeURIComponent)
+                        .join("/"),
+                    tail.slice(i)
+                );
+
+            } catch (error) {
+                if (
+                    error.status !== 404 ||
+                    i === tail.length - 1
+                ) {
+                    throw error;
+                }
+            }
+        }
+
+        throw new Error("Invalid GitLab file URL.");
+    }
+
+    const result = await request(source);
+
+    return {
+        data: result.data,
+        base: result.url
+    };
+}
+
+/* REPOSITORY FORMAT */
+
+async function fetchRepo(source) {
+    const { data, base } = await resolveManifest(
+        normalizeSource(source)
+    );
+
+    if (!data ||
+        typeof data.name !== "string" ||
+        !Array.isArray(data.packages)) {
+
+        throw new Error("Invalid repo.json format.");
+    }
+
+    function asset(value) {
+        if (typeof value !== "string" || !value) {
+            return "";
+        }
+
+        try {
+            return secureURL(value, base);
+        } catch {
+            return "";
+        }
+    }
+
+    const seen = new Set();
+    const packages = [];
+
+    for (const pkg of data.packages) {
+        if (
+            !pkg ||
+            typeof pkg.id !== "string" ||
+            typeof pkg.name !== "string" ||
+            typeof pkg.url !== "string" ||
+            seen.has(pkg.id)
+        ) continue;
+
+        const link = asset(pkg.url);
+
+        if (!link) continue;
+
+        seen.add(pkg.id);
+
+        packages.push({
+            id: source + "::" + pkg.id,
+            name: pkg.name,
+            version: String(pkg.version || "1.0.0"),
+            description: String(pkg.description || ""),
+            updated: String(pkg.updated || ""),
+            icon: asset(pkg.icon) || "□",
+            url: link,
+            source: source,
+
+            type: pkg.type === "javascript"
+                ? "javascript"
+                : pkg.type === "profile"
+                    ? "profile"
+                    : "external"
+        });
+    }
+
+    return {
+        name: data.name,
+        description: String(data.description || ""),
+        logo: asset(data.logo),
+        packages
+    };
+}
+
+function addSource() {
+    if (busy) return;
+
+    if (!navigator.onLine) {
+        networkRequired();
+        return;
+    }
+
+    dialog(
+        "Add Repository",
+        "Enter a GitHub, GitLab or direct repo.json URL.",
+        [
+            ["Cancel", closeDialog],
+
+            ["Add Source", async () => {
+                const input = $("alertInput").value.trim();
+
+                closeDialog();
+
+                if (busy) return;
+
+                busy = true;
+
+                try {
+                    const url = normalizeSource(input);
+
+                    if (sources.some(s => {
+                        try {
+                            return normalizeSource(s.url) === url;
+                        } catch {
+                            return s.url === url;
+                        }
+                    })) {
+                        throw new Error(
+                            "This source already exists."
+                        );
+                    }
+
+                    const repo = await fetchRepo(url);
+
+                    sources.push({
+                        name: repo.name,
+                        description: repo.description,
+                        logo: repo.logo,
+                        url: url
+                    });
+
+                    remotePackages.push(...repo.packages);
+
+                    const saved = save();
+
+                    showTab("Sources");
+
+                    if (!saved) storageError();
+
+                } catch (error) {
+                    dialog(
+                        "Repository Error",
+                        error.message +
+                        "\nMake sure the repository is public and contains repo.json."
+                    );
+
+                } finally {
+                    busy = false;
+                }
+            }]
+        ],
+        true
+    );
+}
+
+async function refreshSources() {
+    if (busy) return;
+
+    if (!navigator.onLine) {
+        networkRequired();
+        return;
+    }
+
+    busy = true;
+
+    let failures = 0;
+
+    const previousTab = currentTab;
+
+    $("leftButton").textContent = "Loading…";
+    $("leftButton").disabled = true;
+
+    try {
+        for (const source of sources.slice()) {
+            try {
+                const repo = await fetchRepo(source.url);
+
+                if (!sources.includes(source)) continue;
+
+                source.name = repo.name;
+                source.description = repo.description;
+                source.logo = repo.logo;
+
+                remotePackages = remotePackages.filter(
+                    p => p.source !== source.url
+                );
+
+                remotePackages.push(...repo.packages);
+
+            } catch {
+                failures++;
+            }
+        }
+
+        const saved = save();
+
+        if (currentTab === previousTab) {
+            showTab(currentTab);
+        }
+
+        dialog(
+            "Refresh Complete",
+            (failures
+                ? failures + " source(s) could not be refreshed."
+                : "All repositories refreshed.") +
+            (!saved ? "\nChanges could not be saved." : "")
+        );
+
+    } finally {
+        busy = false;
+    }
+}
+
+/* CHANGES AND SEARCH */
+
+function packageRow(pkg, back) {
+    row(
+        pkg.name,
+        pkg.description || "Version " + pkg.version,
+        pkg.icon || "□",
+        () => packagePage(pkg, back)
+    );
+}
+
+function changesPage() {
+    page("Changes", "Refresh", refreshSources);
+
+    section("Available Packages");
+
+    const packages = allPackages().sort(
+        (a, b) => String(b.updated || "")
+            .localeCompare(String(a.updated || ""))
+    );
+
+    packages.forEach(pkg => {
+        packageRow(pkg, changesPage);
+    });
+}
+
+function installedPage() {
+    page("Installed");
+
+    section("Installed Packages");
+
+    if (!installed.length) {
+        empty("No packages installed.");
+    }
+
+    installed.forEach(pkg => {
+        packageRow(pkg, installedPage);
+    });
+}
+
+function searchPage(query = "") {
+    page("Search");
+
+    const container = el("div", "search");
+    const input = document.createElement("input");
+
+    input.type = "search";
+    input.placeholder = "Search Packages";
+    input.value = query;
+
+    container.appendChild(input);
+    content.appendChild(container);
+
+    function update() {
+        while (content.children.length > 1) {
+            content.lastChild.remove();
+        }
+
+        const q = input.value.toLowerCase().trim();
+
+        if (!q) {
+            empty("Enter a package name.");
+            return;
+        }
+
+        const results = allPackages().filter(pkg =>
+            (pkg.name + " " + pkg.description)
+                .toLowerCase()
+                .includes(q)
+        );
+
+        if (!results.length) {
+            empty("No packages found.");
+        }
+
+        results.forEach(pkg => {
+            packageRow(
+                pkg,
+                () => searchPage(input.value)
+            );
+        });
+    }
+
+    input.oninput = update;
+
+    update();
+}
+
+/* PACKAGE DETAILS */
+
+function packagePage(pkg, back) {
+    const saved = installed.find(
+        p => p.id === pkg.id
+    );
+
+    page(
+        "Details",
+        "Back",
+        back,
+        saved ? "Manage" : "Install",
+        () => saved
+            ? modifyPackage(saved, back)
+            : installPackage(pkg, back)
+    );
+
+    row(
+        pkg.name,
+        "Version " + pkg.version,
+        pkg.icon || "□"
+    );
+
+    section("Description");
+    detail(pkg.description || "No description.");
+
+    section("Package Information");
+
+    row("Identifier", pkg.id);
+
+    row("Version", pkg.version);
+
+    row(
+        "Repository",
+        sources.find(s => s.url === pkg.source)?.name ||
+        pkg.source
+    );
+
+    row(
+        "Type",
+        pkg.type === "javascript"
+            ? "JavaScript Application"
+            : pkg.type === "utility"
+                ? "Offline Utility"
+                : pkg.type === "profile"
+                    ? "Configuration Profile"
+                    : "External Web Link"
+    );
+
+    if (saved) {
+        action(
+            "Launch Package",
+            () => launchPackage(
+                saved,
+                () => packagePage(pkg, back)
+            )
+        );
+
+        if (pkg.version !== saved.version &&
+            pkg.type === "javascript") {
+
+            action(
+                "Update Package",
+                () => installPackage(pkg, back)
+            );
+        }
+
+        action(
+            "Remove Package",
+            () => removePackage(saved, back),
+            true
+        );
+
+    } else {
+        action(
+            pkg.type === "utility" ||
+            pkg.type === "javascript"
+                ? "Install Package"
+                : "Open Package Link",
+
+            () => installPackage(pkg, back)
+        );
+    }
+
+    if (pkg.type === "javascript") {
+        detail(
+            "This package executes JavaScript inside an isolated Sudoku application frame."
+        );
+    }
+
+    if (pkg.type === "external" ||
+        pkg.type === "profile") {
+
+        detail(
+            "External packages are handled by iOS or Safari. Sudoku cannot verify native installation."
+        );
+    }
+}
+
+/* INSTALLATION */
+
+function installPackage(pkg, back) {
+    if (pkg.type === "javascript") {
+        installJavaScript(pkg);
+        return;
+    }
+
+    if (pkg.type === "utility") {
+        recordPackage(pkg);
+        return;
+    }
+
+    if (!navigator.onLine) {
+        networkRequired();
+        return;
+    }
+
+    dialog(
+        "External Package",
+        "Only open packages from repositories you trust.",
+        [
+            ["Cancel", closeDialog],
+
+            ["Open Link", () => {
+                closeDialog();
+                openExternal(pkg.url);
+            }],
+
+            ["Save Record", () => {
+                closeDialog();
+                recordPackage(pkg);
+            }]
+        ]
+    );
+}
+
+function packageScriptURL(value) {
+    const url = new URL(secureURL(value));
+
+    if (url.hostname === "gitlab.com") {
+        const parts = url.pathname
+            .split("/")
+            .filter(Boolean);
+
+        const marker = parts.indexOf("-");
+
+        if (
+            marker >= 2 &&
+            parts[marker + 1] === "raw"
+        ) {
+            const project = parts
+                .slice(0, marker)
+                .map(decodeURIComponent)
+                .join("/");
+
+            const ref = decodeURIComponent(
+                parts[marker + 2]
+            );
+
+            const file = parts
+                .slice(marker + 3)
+                .map(decodeURIComponent)
+                .join("/");
+
+            return "https://gitlab.com/api/v4/projects/" +
+                encodeURIComponent(project) +
+                "/repository/files/" +
+                encodeURIComponent(file) +
+                "/raw?ref=" +
+                encodeURIComponent(ref);
+        }
+    }
+
+    return url.href;
+}
+
+function installJavaScript(pkg) {
+    if (busy) return;
+
+    if (!navigator.onLine) {
+        networkRequired();
+        return;
+    }
+
+    dialog(
+        "Install Package",
+        "Install " + pkg.name +
+        "?\nOnly install JavaScript packages from trusted repositories.",
+
+        [
+            ["Cancel", closeDialog],
+
+            ["Install", async () => {
+                closeDialog();
+
+                if (busy) return;
+
+                busy = true;
+
+                try {
+                    const result = await request(
+                        packageScriptURL(pkg.url),
+                        "text"
+                    );
+
+                    const code = result.data;
+
+                    if (code.length > 250000) {
+                        throw new Error(
+                            "Package exceeds the size limit."
+                        );
+                    }
+
+                    if (!code.trim()) {
+                        throw new Error(
+                            "Package is empty."
+                        );
+                    }
+
+                    recordPackage({
+                        ...pkg,
+                        code: code
+                    });
+
+                } catch (error) {
+                    dialog(
+                        "Installation Failed",
+                        error.message
+                    );
+
+                } finally {
+                    busy = false;
+                }
+            }]
+        ]
+    );
+}
+
+function recordPackage(pkg) {
+    const previous = installed;
+
+    installed = installed.filter(
+        p => p.id !== pkg.id
+    );
+
+    installed.push({ ...pkg });
+
+    if (!store("installed", installed)) {
+        installed = previous;
+
+        storageError();
+        return;
+    }
+
+    page("Package Manager");
+
+    const lines = [
+        "Reading package information...",
+        "Package: " + pkg.id,
+        "Version: " + pkg.version,
+        pkg.type === "javascript"
+            ? "Saving JavaScript application..."
+            : pkg.type === "utility"
+                ? "Registering utility..."
+                : "Saving external package record...",
+        "Complete."
+    ];
+
+    content.appendChild(
+        el("pre", "console", lines.join("\n"))
+    );
+
+    action(
+        "Return to Installed",
+        () => showTab("Installed")
+    );
+}
+
+function modifyPackage(pkg, back) {
+    dialog(
+        "Manage Package",
+        pkg.name,
+        [
+            ["Launch", () => {
+                closeDialog();
+
+                launchPackage(
+                    pkg,
+                    () => packagePage(pkg, back)
+                );
+            }],
+
+            ["Remove", () => {
+                closeDialog();
+                removePackage(pkg, back);
+            }],
+
+            ["Cancel", closeDialog]
+        ]
+    );
+}
+
+function removePackage(pkg, back) {
+    dialog(
+        "Remove Package",
+        pkg.type === "javascript" ||
+        pkg.type === "utility"
+            ? "Remove " + pkg.name + " from Sudoku?"
+            : "Remove this saved record? This does not uninstall anything from iOS.",
+
+        [
+            ["Cancel", closeDialog],
+
+            ["Remove", () => {
+                closeDialog();
+
+                const previous = installed;
+
+                installed = installed.filter(
+                    p => p.id !== pkg.id
+                );
+
+                if (!store("installed", installed)) {
+                    installed = previous;
+
+                    storageError();
+                    return;
+                }
+
+                back();
+            }]
+        ]
+    );
+}
+
+function openExternal(url) {
+    try {
+        window.open(
+            secureURL(url),
+            "_blank",
+            "noopener,noreferrer"
+        );
+    } catch (error) {
+        dialog("Package Error", error.message);
+    }
+}
+
+/* JAVASCRIPT PACKAGE RUNTIME */
+
+function runJavaScript(pkg, back) {
+    if (typeof pkg.code !== "string") {
+        dialog(
+            "Package Error",
+            "This package must be installed first."
+        );
+        return;
+    }
+
+    page(pkg.name, "Back", back);
+
+    const frame = document.createElement("iframe");
+
+    frame.className = "package-frame";
+    frame.title = pkg.name;
+
+    frame.setAttribute("sandbox", "allow-scripts");
+
+    frame.setAttribute(
+        "referrerpolicy",
+        "no-referrer"
+    );
+
+    const bytes = new TextEncoder().encode(pkg.code);
+
+    const encoded = btoa(
+        Array.from(bytes, b =>
+            String.fromCharCode(b)
+        ).join("")
+    );
+
+    frame.srcdoc = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+
+            <meta name="viewport"
+                  content="width=device-width, initial-scale=1">
+
+            <meta http-equiv="Content-Security-Policy"
+                content="
+                    default-src 'none';
+                    script-src 'unsafe-inline';
+                    style-src 'unsafe-inline';
+                    img-src data:;
+                    connect-src 'none';
+                    form-action 'none';
+                    base-uri 'none';
+                    frame-src 'none';
+                    object-src 'none';
+                ">
+
+            <style>
+                body {
+                    margin: 0;
+                    padding: 16px;
+                    font-family: Helvetica, Arial, sans-serif;
+                    background: white;
+                    color: #111;
+                }
+
+                button {
+                    font: inherit;
+                    color: #176d78;
+                    background: #f3f3f3;
+                    border: 1px solid #ccc;
+                    padding: 10px 16px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                }
+
+                input, textarea {
+                    font: inherit;
+                }
+            </style>
+        </head>
+
+        <body>
+            <div id="app"></div>
+
+            <script>
+                window.addEventListener("error", event => {
+                    const message = document.createElement("p");
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        "Package error: " + event.message;
+
+                    document.body.appendChild(message);
+                });
+
+                const bytes = Uint8Array.from(
+                    atob("${encoded}"),
+                    char => char.charCodeAt(0)
+                );
+
+                const source = new TextDecoder().decode(bytes);
+
+                const script = document.createElement("script");
+
+                script.textContent = source;
+
+                document.body.appendChild(script);
+            <\/script>
+        </body>
+        </html>
+    `;
+
+    content.appendChild(frame);
+}
+
+/* LAUNCH PACKAGES */
+
+function launchPackage(pkg, back) {
+    if (pkg.type === "javascript") {
+        runJavaScript(pkg, back);
+        return;
+    }
+
+    if (pkg.type !== "utility") {
+        if (!navigator.onLine) {
+            networkRequired();
+            return;
+        }
+
+        openExternal(pkg.url);
+        return;
+    }
+
+    page(pkg.name, "Back", back);
+
+    const area = el("div", "utility");
+
+    content.appendChild(area);
+
+    if (pkg.utility === "notes") {
+        const textarea = document.createElement("textarea");
+
+        textarea.placeholder = "Write something...";
+        textarea.value = load("notes", "");
+
+        const status = el(
+            "div",
+            "status",
+            "Saved on this device"
+        );
+
+        textarea.oninput = () => {
+            status.textContent =
+                store("notes", textarea.value)
+                    ? "Saved on this device"
+                    : "Could not save";
+        };
+
+        area.appendChild(textarea);
+        area.appendChild(status);
+    }
+
+    if (pkg.utility === "counter") {
+        let count = Number(load("counter", 0)) || 0;
+
+        const display = el("div", "count", count);
+
+        area.appendChild(display);
+
+        function update(value) {
+            count = value;
+            display.textContent = count;
+
+            if (!store("counter", count)) {
+                storageError();
+            }
+        }
+
+        action("Increase", () => update(count + 1));
+        action("Decrease", () => update(count - 1));
+        action("Reset", () => update(0));
+    }
+
+    if (pkg.utility === "device") {
+        const information = [
+            ["Platform", navigator.platform],
+            ["Browser", navigator.userAgent],
+            ["Screen", screen.width + " × " + screen.height],
+            ["Pixel Ratio", window.devicePixelRatio],
+            ["Online", navigator.onLine ? "Yes" : "No"],
+            ["Language", navigator.language],
+            [
+                "Standalone",
+                navigator.standalone ||
+                matchMedia("(display-mode: standalone)").matches
+                    ? "Yes"
+                    : "No"
+            ]
+        ];
+
+        information.forEach(([name, value]) => {
+            row(name, String(value));
+        });
+    }
+}
+
+/* DIALOGS */
+
+function dialog(
+    title,
+    message,
+    buttons = [["OK", closeDialog]],
+    input = false,
+    kind = "normal"
+) {
+
+    dialogKind = kind;
+
+    $("alertTitle").textContent = title;
+    $("alertMessage").textContent = message;
+
+    $("alertInput").hidden = !input;
+    $("alertInput").value = "";
+
+    $("alertInput").placeholder =
+        "https://github.com/user/repo";
+
+    $("alertButtons").replaceChildren();
+
+    buttons.forEach(([label, callback]) => {
+        const button = el("button", "", label);
+
+        button.onclick = callback;
+
+        $("alertButtons").appendChild(button);
+    });
+
+    $("modal").hidden = false;
+}
+
+function closeDialog() {
+    $("modal").hidden = true;
+
+    dialogKind = "";
+
+    if (!navigator.onLine && !offlineSeen) {
+        offlineAlert();
+    }
+}
+
+function storageError() {
+    dialog(
+        "Storage Error",
+        "Sudoku could not save this data. Device storage may be full or unavailable."
+    );
+}
+
+/* OFFLINE MODE */
+
+function offlineAlert() {
+    if (offlineSeen || !$("modal").hidden) {
+        return;
+    }
+
+    offlineSeen = true;
+
+    dialog(
+        "Sudoku Has No Wifi!",
+        "Go on Soldier",
+        [["Dismiss", closeDialog]],
+        false,
+        "offline"
+    );
+}
+
+function networkRequired() {
+    dialog(
+        "Connection Required",
+        "This feature requires an internet connection. Installed offline packages are still available."
+    );
+}
+
+function connectionChanged() {
+    const online = navigator.onLine;
+
+    if (online === lastOnline) return;
+
+    lastOnline = online;
+    offlineSeen = false;
+
+    if (online && dialogKind === "offline") {
+        closeDialog();
+    }
+
+    if (!online) {
+        offlineAlert();
+    }
+}
+
+window.addEventListener("offline", connectionChanged);
+window.addEventListener("online", connectionChanged);
+
+/* START SUDOKU */
+
+showTab("Sudoku");
+
+if (!navigator.onLine) {
+    offlineAlert();
+}
+
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+        .register("./sw.js")
+        .catch(console.warn);
+}
+</script>
+
 </body>
 </html>
