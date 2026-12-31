@@ -55,7 +55,7 @@ function show(tab){current=tab;tabs();
  if(tab==='Search')searchPage();
 }
 function home(){
- page('Sudoku','','', 'About',()=>dialog('Sudoku v0.1','A browser-based package library for iOS. It does not jailbreak or modify iOS.'));
+ page('Sudoku','','', 'About',()=>dialog('Sudoku v0.2','A browser-based package library for iOS. It does not jailbreak or modify iOS.'));
  const hero=el('div','hero'),img=el('img');img.src='./icon.png';img.alt='Sudoku';hero.append(img,el('h2','','Sudoku'),el('p','','Package library for iOS'));main.append(hero);
  section('Explore');
  row('Featured Packages','Utilities for your device','★',()=>repoPage(official,()=>home()));
@@ -64,7 +64,7 @@ function home(){
  section('Information');
  row('Connection',navigator.onLine?'Online':'Offline','↔',()=>dialog('Connection',navigator.onLine?'Network connection reported by browser.':'Sudoku Has No Wifi!\nGo on Soldier'));
  row('Add to Home Screen','Install Sudoku from Safari','+',()=>dialog('Add to Home Screen','In Safari, tap Share, then Add to Home Screen. Open Sudoku online once to prepare offline access.'));
- main.append(el('div','status','Sudoku 0.1 • No jailbreak required'));
+ main.append(el('div','status','Sudoku 0.2 • No jailbreak required'));
 }
 function pkgRow(p,back){row(p.name,p.description||'Version '+p.version,p.icon||'□',()=>packagePage(p,back))}
 function sourcePage(){
@@ -73,6 +73,7 @@ function sourcePage(){
  section('Repositories');
  row(official,'Built-in offline utilities','S',()=>repoPage(official,sourcePage));
  sources.forEach(s=>row(s.name,s.url,'▤',()=>repoPage(s.url,sourcePage)));
+ action('Add Repository',addSource);
  if(sources.length)action('Manage Sources',manageSources);
 }
 function manageSources(){
@@ -138,7 +139,7 @@ function launch(p,back){
  else empty('This utility is unavailable.');
 }
 function dialog(title,message,buttons=[['OK',closeDialog]],input=false,kind='normal'){
- dialogKind=kind;$('alert-title').textContent=title;$('alert-message').textContent=message;$('alert-input').hidden=!input;$('alert-input').value='';$('alert-input').placeholder='https://example.com/repo.json';
+ dialogKind=kind;$('alert-title').textContent=title;$('alert-message').textContent=message;$('alert-input').hidden=!input;$('alert-input').value='';$('alert-input').placeholder='https://github.com/user/repo';
  $('alert-buttons').replaceChildren();buttons.forEach(([label,fn])=>{const b=el('button','',label);b.onclick=fn;$('alert-buttons').append(b)});$('modal').hidden=false;
 }
 function closeDialog(){$('modal').hidden=true;dialogKind='';if(!navigator.onLine&&!offlineSeen)offlineAlert()}
@@ -152,23 +153,92 @@ function connectionChanged(){
 }
 window.addEventListener('online',connectionChanged);window.addEventListener('offline',connectionChanged);
 function secureURL(value,base){const u=new URL(value,base);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a valid HTTPS URL.');return u.href}
+// Sources may be public GitHub/GitLab projects or direct HTTPS manifests.
+function normalizeSource(value){
+ let input=value.trim();
+ if(/^(github\.com|gitlab\.com)\//i.test(input))input='https://'+input;
+ const u=new URL(secureURL(input));u.hash='';
+ const parts=u.pathname.split('/').filter(Boolean);
+ if(u.hostname==='github.com'){
+  if(parts.length===2){
+   parts[1]=parts[1].replace(/\.git$/i,'');
+   u.pathname='/'+parts.join('/');u.search='';
+  }else if(parts.length>=5&&['blob','raw'].includes(parts[2])){
+   return 'https://raw.githubusercontent.com/'+[...parts.slice(0,2),...parts.slice(3)].join('/');
+  }else throw Error('Use a GitHub project URL or a link to its JSON file.');
+ }else if(u.hostname==='gitlab.com'&&!u.pathname.startsWith('/api/')){
+  const marker=parts.indexOf('-');
+  if(marker===-1&&parts.length>=2){
+   parts[parts.length-1]=parts[parts.length-1].replace(/\.git$/i,'');
+   u.pathname='/'+parts.join('/');u.search='';
+  }else if(marker>=2&&['blob','raw'].includes(parts[marker+1])&&parts.length>marker+3){
+   parts[marker+1]='raw';u.pathname='/'+parts.join('/');u.search='';
+  }else throw Error('Use a GitLab project URL or a link to its JSON file.');
+ }
+ return u.href;
+}
+async function requestJSON(url){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+  if(!response.ok){const error=Error('Repository returned HTTP '+response.status);error.status=response.status;throw error}
+  try{return {data:await response.json(),url:response.url||url}}
+  catch(e){throw Error('Repository did not return valid JSON.')}
+ }finally{clearTimeout(timeout)}
+}
+async function resolveManifest(source){
+ const u=new URL(source),parts=u.pathname.split('/').filter(Boolean);
+ if(u.hostname==='github.com'&&parts.length===2){
+  const api='https://api.github.com/repos/'+parts.join('/')+'/contents/repo.json';
+  const {data}=await requestJSON(api);
+  if(data?.type!=='file'||!data.download_url)throw Error('No repo.json file in the default branch.');
+  const raw=new URL(secureURL(data.download_url));
+  if(raw.hostname!=='raw.githubusercontent.com')throw Error('Unexpected GitHub download URL.');
+  const result=await requestJSON(raw.href);return {data:result.data,base:result.url};
+ }
+ if(u.hostname==='gitlab.com'&&!u.pathname.startsWith('/api/')){
+  const marker=parts.indexOf('-'),projectParts=marker===-1?parts:parts.slice(0,marker);
+  const project=projectParts.map(decodeURIComponent).join('/');
+  const api='https://gitlab.com/api/v4/projects/'+encodeURIComponent(project);
+  const rawBase='https://gitlab.com/'+projectParts.join('/')+'/-/raw/';
+  const getFile=async(ref,fileParts)=>{
+   const filePath=fileParts.map(decodeURIComponent).join('/');
+   const url=api+'/repository/files/'+encodeURIComponent(filePath)+'/raw?ref='+encodeURIComponent(ref);
+   const result=await requestJSON(url);
+   return {data:result.data,base:rawBase+encodeURIComponent(ref)+'/'+fileParts.join('/')};
+  };
+  if(marker===-1){
+   const {data}=await requestJSON(api);
+   if(typeof data?.default_branch!=='string'||!data.default_branch)throw Error('GitLab project has no default branch.');
+   return getFile(data.default_branch,['repo.json']);
+  }
+  // Try the normal branch/file split first, then longer slash-containing refs.
+  const tail=parts.slice(marker+2);
+  for(let i=1;i<tail.length;i++){
+   try{return await getFile(tail.slice(0,i).map(decodeURIComponent).join('/'),tail.slice(i))}
+   catch(e){if(e.status!==404||i===tail.length-1)throw e}
+  }
+  throw Error('GitLab file link is incomplete.');
+ }
+ const result=await requestJSON(source);return {data:result.data,base:result.url};
+}
 async function fetchRepo(url){
- const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Repository returned HTTP '+r.status);
- const data=await r.json();if(!data||typeof data.name!=='string'||!Array.isArray(data.packages))throw Error('Invalid repository format.');
+ const {data,base}=await resolveManifest(normalizeSource(url));
+ if(!data||typeof data.name!=='string'||!Array.isArray(data.packages))throw Error('Invalid repository format. Expected a name and packages array.');
  const seen=new Set(),packages=[];
  for(const p of data.packages){
   if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.url!=='string'||seen.has(p.id))continue;
-  let link;try{link=secureURL(p.url,r.url||url)}catch(e){continue}
+  let link;try{link=secureURL(p.url,base)}catch(e){continue}
   seen.add(p.id);packages.push({id:url+'::'+p.id,name:p.name,description:String(p.description||''),version:String(p.version||'1.0'),updated:String(p.updated||''),icon:p.type==='profile'?'⚙':'↗',source:url,type:p.type==='profile'?'profile':'external',url:link});
  }
  return {name:data.name,packages};
 }
 function addSource(){if(busy)return;if(!navigator.onLine){networkRequired();return}
- dialog('Add Repository','Enter the HTTPS URL of a Sudoku JSON repository.',[['Cancel',closeDialog],['Add Source',async()=>{
+ dialog('Add Repository','Paste a public GitHub or GitLab project link, or a direct HTTPS repo.json URL.',[['Cancel',closeDialog],['Add Source',async()=>{
   const raw=$('alert-input').value.trim();closeDialog();
   if(busy)return;busy=true;
-  try{const url=secureURL(raw);if(sources.some(s=>s.url===url))throw Error('Source already exists.');const repo=await fetchRepo(url);sources.push({name:repo.name,url});remote.push(...repo.packages);save();show('Sources')}
-  catch(e){dialog('Source Error',e.message+'\nCheck the URL and repository CORS settings.')}finally{busy=false}
+  try{const url=normalizeSource(raw);if(sources.some(s=>{try{return normalizeSource(s.url)===url}catch(e){return s.url===url}}))throw Error('Source already exists.');const repo=await fetchRepo(url);sources.push({name:repo.name,url});remote.push(...repo.packages);save();show('Sources')}
+  catch(e){dialog('Source Error',e.message+'\nMake sure the repository is public and contains repo.json, or paste its direct HTTPS URL.')}finally{busy=false}
  }]],true)
 }
 async function refresh(){

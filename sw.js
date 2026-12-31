@@ -1,6 +1,6 @@
 'use strict';
 const PREFIX='sudoku-shell-';
-const CACHE=PREFIX+'v0.1.1';
+const CACHE=PREFIX+'v0.2.0';
 const FILES=['./','./index.html','./style.css','./app.js','./manifest.json','./icon.png','./repo.json'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
@@ -17,5 +17,6 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'&&(url.pathname===scope.pathname||url.pathname===new URL('index.html',scope).pathname)){
   event.respondWith(fetch(req).then(r=>{if(!r.ok)throw Error('Unavailable');return r}).catch(()=>caches.match(new URL('index.html',scope).href)));return;
  }
+ if(url.pathname===new URL('repo.json',scope).pathname&&req.cache==='no-store')return;
  if(shell.includes(url.href))event.respondWith(caches.open(CACHE).then(cache=>cache.match(req)).then(r=>r||fetch(req)));
 });
